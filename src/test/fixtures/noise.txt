@@ -1,0 +1,13 @@
+False-positive trap sheet - none of these are indicators.
+Agent version v4.2.1 reported on 2026-12-01.
+Windows build 10.0.19045.1234 is a build number, not an address.
+The dotted string 1.2.3.4.5 is not an IPv4 address.
+Timestamp 12:30:45 appears in every log line.
+MAC address aa:bb:cc:dd:ee:ff belongs to the lab switch.
+Telemetry GUID b6f4f0a2-3c1d-4e5f-9a7b-8c2d1e0f9a3b is not a hash.
+The undashed GUID b6f4f0a23c1d4e5f9a7b8c2d1e0f9a3b is still a GUID.
+A 31-character hex string a3f1c9e7b5d2486c0f1a2b3c4d5e6f7 must not match.
+A 65-character hex string 9f2c1d7e4b8a6c0d3e5f7a9b1c2d4e6f8a0b1c3d5e7f9a0b2c4d6e8f0a1b3c5d11 must not match.
+Ports 22 and 443 on their own are not indicators.
+The file README.md explains how to collect logs.
+The attachment invoice.pdf was opened in the reader.

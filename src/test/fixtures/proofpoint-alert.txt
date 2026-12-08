@@ -1,0 +1,12 @@
+PROOFPOINT TAP ALERT - message delivered
+Received: 2026-12-02T09:14:22Z
+Sender: invoice@example-billing.net
+Recipient: k.ito@example.com
+Subject: "Payment confirmation required"
+Threat: Phishing URL
+Threat URL: hxxps://secure-payments[.]example-billing[.]net/confirm?id=88213
+Attachment: Payment_Confirmation_2026.zip
+Attachment SHA-256: 6b1f4d8a2c9e7f3b5d1a8c6e4f2b9d7a3c1e5f8b6d4a2c9e7f1b3d5a8c6e4f2b
+Attachment MD5: 0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f
+Action: delivered (quarantined after 6 minutes)
+Click count: 2
