@@ -19,7 +19,7 @@ import {
   type RawMatch,
   type Span,
 } from "./types";
-import { extractUrls } from "./url";
+import { extractUrls, extractSchemelessUrls } from "./url";
 
 export type ProgressCallback = (percent: number, stage: string) => void;
 
@@ -128,13 +128,20 @@ export function extractIndicators(
 
   onProgress(10, "Extracting URLs");
   const urls = extractUrls(text);
-  onProgress(20, "Extracting email addresses");
+  onProgress(18, "Extracting email addresses");
   const emails = extractEmails(text, urls.matches);
+  const schemeless = extractSchemelessUrls(text, [...urls.matches, ...emails.matches]);
 
   onProgress(30, "Extracting domains");
-  const domains = extractDomains(text, { skip: [...urls.matches, ...emails.matches] });
+  const domains = extractDomains(text, {
+    skip: [...urls.matches, ...schemeless.matches, ...emails.matches],
+  });
 
-  const hostSpans: Span[] = [...urls.hosts, ...emails.matches.map((e) => ({ start: e.domainStart, end: e.domainEnd }))];
+  const hostSpans: Span[] = [
+    ...urls.hosts,
+    ...schemeless.hosts,
+    ...emails.matches.map((e) => ({ start: e.domainStart, end: e.domainEnd })),
+  ];
 
   onProgress(42, "Extracting IPv4 addresses");
   let ipv4 = extractIpv4(text);
@@ -159,6 +166,7 @@ export function extractIndicators(
 
   const raws: RawMatch[] = [
     ...urls.matches,
+    ...schemeless.matches,
     ...emails.matches,
     ...domains,
     ...ipv4,
@@ -173,6 +181,7 @@ export function extractIndicators(
 
   if (options.extractHosts) {
     raws.push(...hostMatches(urls.hosts));
+    raws.push(...hostMatches(schemeless.hosts));
     for (const email of emails.matches) {
       raws.push({
         type: "domain",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractUrls, parseUrl } from "../lib/url";
+import { extractSchemelessUrls, extractUrls, parseUrl } from "../lib/url";
 
 describe("parseUrl", () => {
   it("normalises scheme and host and keeps path, query and fragment", () => {
@@ -85,5 +85,34 @@ describe("extractUrls", () => {
 
   it("ignores unsupported schemes and broken hosts", () => {
     expect(extractUrls("ssh://example.com gopher://example.com").matches).toEqual([]);
+  });
+});
+
+describe("extractSchemelessUrls", () => {
+  it("extracts host/path without inventing a scheme", () => {
+    const text = "Exfil to files.blob.core.windows.net/exfil/data.zip";
+    const result = extractSchemelessUrls(text);
+    expect(result.matches.map((m) => m.value)).toEqual([
+      "files.blob.core.windows.net/exfil/data.zip",
+    ]);
+    const host = result.hosts[0];
+    expect(host?.value).toBe("files.blob.core.windows.net");
+    expect(text.slice(host?.start, host?.end)).toBe("files.blob.core.windows.net");
+  });
+
+  it("keeps ports and trims trailing punctuation", () => {
+    const result = extractSchemelessUrls("see example.com:8080/x.");
+    expect(result.matches[0]?.value).toBe("example.com:8080/x");
+    expect(result.matches[0]?.port).toBe(8080);
+  });
+
+  it("skips spans already claimed by a full URL", () => {
+    const text = "see https://x.example.org/a/b/readme.md";
+    const full = extractUrls(text);
+    expect(extractSchemelessUrls(text, full.matches).matches).toEqual([]);
+  });
+
+  it("rejects hosts without a known TLD or without a path", () => {
+    expect(extractSchemelessUrls("1.2.3.4/x localhost/x example.com").matches).toEqual([]);
   });
 });

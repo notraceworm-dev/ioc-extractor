@@ -50,9 +50,11 @@ export function extractFilenames(text: string): RawMatch[] {
     const raw = m[1];
     const ext = extensionOf(raw);
     // A token that is also a valid domain (invoice.zip) is tagged by the
-    // domain extractor; avoid double reporting. Underscored names such as
-    // Payment_Confirmation.zip cannot be domains, so they stay file names.
-    if (COLLISION_EXTENSIONS.has(ext) && isValidDomain(raw)) {
+    // domain extractor; avoid double reporting. Path segments (data.zip after
+    // "/") cannot be domains, so they stay file names.
+    const before = m.index > 0 ? (text[m.index - 1] ?? "") : "";
+    const inPath = before === "/" || before === "\\";
+    if (COLLISION_EXTENSIONS.has(ext) && isValidDomain(raw) && !inPath) {
       continue;
     }
     matches.push({

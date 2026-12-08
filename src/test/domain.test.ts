@@ -67,6 +67,16 @@ describe("extractDomains", () => {
     expect(matches.map((m) => m.value)).toEqual(["evil.example.com", "sub.example.co.uk"]);
   });
 
+  it("never treats a path segment as a domain", () => {
+    const matches = extractDomains("Exfil to files.blob.core.windows.net/exfil/data.zip");
+    expect(matches.map((m) => m.value)).toEqual(["files.blob.core.windows.net"]);
+    expect(matches.map((m) => m.value)).not.toContain("data.zip");
+  });
+
+  it("does not report a file name in a URL path as a domain", () => {
+    expect(extractDomains("see https://x.example.org/a/b/readme.md")).toEqual([]);
+  });
+
   it("ignores unknown TLDs, versions and IPs", () => {
     expect(extractDomains("10.0.19045.1234 v4.2.1 example.notatld file.txt")).toEqual([]);
   });

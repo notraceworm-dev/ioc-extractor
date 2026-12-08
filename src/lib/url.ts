@@ -1,4 +1,4 @@
-import { isValidDomain } from "./domain";
+import { isValidDomain, overlapsSorted, sortSpans } from "./domain";
 import { isValidIpv4 } from "./ipv4";
 import { isValidIpv6 } from "./ipv6";
 import type { RawMatch, Span } from "./types";
@@ -156,6 +156,59 @@ export function extractUrls(text: string): UrlExtraction {
       start: start + parsed.hostStart,
       end: start + parsed.hostEnd,
       port: parsed.port,
+    });
+  }
+  return { matches, hosts };
+}
+
+// Schemeless "host/path" tokens, e.g. files.blob.core.windows.net/exfil/data.zip.
+// The host must have a known TLD; the value is kept without inventing a scheme.
+const SCHEMELESS_RE =
+  /(?<![A-Za-z0-9_.-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63})(?::(\d{1,5}))?(\/[^\s<>"'`]*)/g;
+
+export function extractSchemelessUrls(text: string, skip: readonly Span[] = []): UrlExtraction {
+  const matches: RawMatch[] = [];
+  const hosts: HostRef[] = [];
+  const sortedSkip = sortSpans(skip);
+  SCHEMELESS_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = SCHEMELESS_RE.exec(text)) !== null) {
+    const start = m.index;
+    const raw = m[0];
+    const end = start + raw.length;
+    if (sortedSkip.length > 0 && overlapsSorted({ start, end }, sortedSkip)) continue;
+
+    const candidate = trimUrl(raw);
+    const parts = /^([^/:]+)(?::(\d{1,5}))?(\/.*)$/.exec(candidate);
+    if (!parts) continue;
+    const host = parts[1];
+    if (!isValidDomain(host)) continue;
+
+    let port: number | undefined;
+    if (parts[2]) {
+      const parsedPort = Number(parts[2]);
+      if (!(parsedPort >= 1 && parsedPort <= 65535)) continue;
+      port = parsedPort;
+    }
+
+    const normalisedHost = host.toLowerCase();
+    const value = `${normalisedHost}${port !== undefined ? `:${port}` : ""}${parts[3]}`;
+    const tags: string[] = [];
+    if (port !== undefined) tags.push(`Port ${port}`);
+    matches.push({
+      type: "url",
+      value,
+      start,
+      end: start + candidate.length,
+      tags,
+      port,
+    });
+    hosts.push({
+      kind: "domain",
+      value: normalisedHost,
+      start,
+      end: start + host.length,
+      port,
     });
   }
   return { matches, hosts };

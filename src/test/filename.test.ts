@@ -3,6 +3,15 @@ import { COLLISION_EXTENSIONS } from "../lib/domain";
 import { extractFilenames, RISKY_EXTENSIONS } from "../lib/filename";
 
 describe("extractFilenames", () => {
+  it("extracts a collision-extension file name when it is a path segment", () => {
+    expect(extractFilenames("Exfil to files.blob.core.windows.net/exfil/data.zip").map((m) => m.value)).toEqual([
+      "data.zip",
+    ]);
+    expect(extractFilenames("example.com/download/setup.exe").map((m) => m.value)).toEqual([
+      "setup.exe",
+    ]);
+  });
+
   it("extracts every risky extension that is not also a TLD", () => {
     const extensions = RISKY_EXTENSIONS.filter((ext) => !COLLISION_EXTENSIONS.has(ext));
     const text = extensions.map((ext) => `sample.${ext}`).join(" ");

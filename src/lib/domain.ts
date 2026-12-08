@@ -58,7 +58,7 @@ export function fileTagForDomain(
 }
 
 const DOMAIN_RE =
-  /(?<![A-Za-z0-9_.-])([A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+)(?![A-Za-z0-9_-])/g;
+  /(?<![/\\A-Za-z0-9_.-])([A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+)(?![A-Za-z0-9_-])/g;
 
 export function sortSpans(spans: readonly Span[]): Span[] {
   return [...spans].sort((a, b) => a.start - b.start);

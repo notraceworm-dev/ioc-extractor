@@ -136,3 +136,46 @@ describe("extractIndicators", () => {
     expect(extractIndicators("   \n\t ")).toEqual([]);
   });
 });
+
+describe("schemeless URLs and path segments", () => {
+  const text = [
+    "C2 45.155.205.233 and hxxps://evil[.]example-bad[.]org/x.php",
+    "Exfil to files.blob.core.windows.net/exfil/data.zip",
+    "from billing[@]fabrikam-invoices[.]com",
+  ].join("\n");
+
+  it("reports a schemeless host/path as a URL, its host as a domain and its path file as a file name", () => {
+    const iocs = extractIndicators(text);
+    const values = (type: string) => iocs.filter((i) => i.type === type).map((i) => i.value);
+
+    expect(values("url")).toEqual(
+      expect.arrayContaining([
+        "https://evil.example-bad.org/x.php",
+        "files.blob.core.windows.net/exfil/data.zip",
+      ]),
+    );
+    expect(values("domain")).toEqual(
+      expect.arrayContaining(["evil.example-bad.org", "files.blob.core.windows.net", "fabrikam-invoices.com"]),
+    );
+    expect(values("domain")).not.toContain("data.zip");
+    expect(values("filename")).toEqual(["data.zip"]);
+    expect(values("email")).toEqual(["billing@fabrikam-invoices.com"]);
+    expect(values("ipv4")).toEqual(["45.155.205.233"]);
+  });
+
+  it("does not report a file name inside a full URL path as a domain", () => {
+    const iocs = extractIndicators("see https://x.example.org/a/b/readme.md");
+    const domains = iocs.filter((i) => i.type === "domain").map((i) => i.value);
+    expect(domains).toEqual(["x.example.org"]);
+    expect(domains).not.toContain("readme.md");
+  });
+
+  it("handles example.com/download/setup.exe as URL, domain and file name", () => {
+    const iocs = extractIndicators("example.com/download/setup.exe");
+    expect(iocs.map((i) => `${i.type}:${i.value}`).sort()).toEqual([
+      "domain:example.com",
+      "filename:setup.exe",
+      "url:example.com/download/setup.exe",
+    ]);
+  });
+});
