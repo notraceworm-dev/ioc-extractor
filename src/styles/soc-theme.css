@@ -1,0 +1,147 @@
+/*
+ * SOC Toolkit shared theme (Tailwind CSS v4).
+ * Import in src/index.css right after:  @import "tailwindcss";
+ * Do not edit the tokens per app: every app in the toolkit must look the same.
+ */
+
+@theme {
+  /* Surfaces */
+  --color-bg: #0b0f17;          /* page background */
+  --color-surface: #111827;     /* cards, panels */
+  --color-surface-2: #172033;   /* raised / hover / table header */
+  --color-line: #253049;        /* borders, dividers */
+
+  /* Text */
+  --color-fg: #e6ebf5;          /* primary text  (contrast 15.6:1 on bg) */
+  --color-muted: #9aa7bd;       /* secondary text (contrast 7.4:1 on bg) */
+  --color-faint: #6b7891;       /* hints, placeholders (contrast 4.5:1 on surface) */
+
+  /* Brand */
+  --color-accent: #38bdf8;      /* links, focus, primary actions */
+  --color-accent-strong: #0ea5e9;
+  --color-accent-fg: #04121c;   /* text on accent */
+
+  /* Severity / status (always pair with a text label) */
+  --color-sev-critical: #f43f5e;
+  --color-sev-high: #fb923c;
+  --color-sev-medium: #facc15;
+  --color-sev-low: #4ade80;
+  --color-sev-info: #60a5fa;
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-bad: #ef4444;
+
+  /* Type */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+
+  --radius-card: 0.75rem;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: color-mix(in srgb, var(--color-accent) 35%, transparent); }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
+  a { color: var(--color-accent); }
+  a:hover { text-decoration: underline; }
+}
+
+@layer components {
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    padding: 1.25rem;
+  }
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface-2);
+    color: var(--color-fg);
+    font-size: 0.875rem; font-weight: 500;
+    cursor: pointer;
+    transition: background 120ms, border-color 120ms;
+  }
+  .btn:hover { border-color: var(--color-accent); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-fg); }
+  .btn-primary:hover { background: var(--color-accent-strong); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--color-muted); }
+  .btn-ghost:hover { color: var(--color-fg); border-color: var(--color-line); }
+  .btn-danger { border-color: var(--color-bad); color: var(--color-bad); background: transparent; }
+
+  .input, .textarea, .select {
+    width: 100%;
+    background: var(--color-bg);
+    border: 1px solid var(--color-line);
+    border-radius: 0.5rem;
+    color: var(--color-fg);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .textarea { font-family: var(--font-mono); line-height: 1.5; resize: vertical; }
+  .input::placeholder, .textarea::placeholder { color: var(--color-faint); }
+  .input:focus, .textarea:focus, .select:focus { border-color: var(--color-accent); outline: none; }
+  .label { display: block; font-size: 0.8rem; color: var(--color-muted); margin-bottom: 0.35rem; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem; font-weight: 600;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+  .badge-critical { color: var(--color-sev-critical); }
+  .badge-high     { color: var(--color-sev-high); }
+  .badge-medium   { color: var(--color-sev-medium); }
+  .badge-low      { color: var(--color-sev-low); }
+  .badge-info     { color: var(--color-sev-info); }
+  .badge-ok       { color: var(--color-ok); }
+  .badge-warn     { color: var(--color-warn); }
+  .badge-bad      { color: var(--color-bad); }
+  .badge-neutral  { color: var(--color-muted); }
+
+  .kbd {
+    font-family: var(--font-mono); font-size: 0.75rem;
+    padding: 0.05rem 0.4rem; border-radius: 0.3rem;
+    border: 1px solid var(--color-line); background: var(--color-surface-2);
+  }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .table th {
+    text-align: left; font-weight: 600; color: var(--color-muted);
+    background: var(--color-surface-2);
+    padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--color-line);
+  }
+  .table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+  .table tbody tr:hover { background: color-mix(in srgb, var(--color-surface-2) 60%, transparent); }
+
+  .codeblock {
+    font-family: var(--font-mono); font-size: 0.8rem;
+    background: var(--color-bg); border: 1px solid var(--color-line);
+    border-radius: 0.5rem; padding: 0.75rem; overflow: auto; white-space: pre;
+  }
+}
