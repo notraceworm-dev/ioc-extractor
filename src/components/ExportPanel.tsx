@@ -52,7 +52,7 @@ function ActionButton({ icon, children, onClick, copied, failed, label }: Action
 
 export function ExportPanel({ rows, totalVisible, selectedCount, settings, onError }: ExportPanelProps) {
   const copy = useCopy();
-  const exportRows = toExportRows(rows, settings.defang);
+  const exportRows = toExportRows(rows);
   const scope =
     selectedCount > 0
       ? `${selectedCount} selected indicator${selectedCount === 1 ? "" : "s"}`
@@ -77,7 +77,7 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
     }
     const text =
       kind === "plain"
-        ? buildPlainList(exportRows, settings.groupPlainList)
+        ? buildPlainList(exportRows, settings.groupPlainList, settings.defang)
         : kind === "kql"
           ? buildKql(exportRows, { lookbackDays: settings.lookbackDays })
           : buildSpl(exportRows, { lookbackDays: settings.lookbackDays });
@@ -97,6 +97,12 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
           {settings.defang ? "defanged" : "refanged"}
         </span>
       </div>
+
+      <p className="mb-3 text-xs leading-relaxed text-muted">
+        Hunting and blocking formats — KQL, SPL, Sentinel watchlist, Splunk lookup and STIX —
+        always use real, refanged values so they match in the SIEM. The plain list, CSV and Copy
+        follow the Defang switch; JSON contains both value and value_defanged.
+      </p>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
@@ -118,7 +124,7 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
               onClick={() =>
                 handleDownload(
                   exportFilename(slug, "txt"),
-                  buildPlainList(exportRows, settings.groupPlainList),
+                  buildPlainList(exportRows, settings.groupPlainList, settings.defang),
                   "text/plain;charset=utf-8",
                 )
               }
@@ -129,7 +135,7 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
             <ActionButton
               icon={<FileSpreadsheet size={14} aria-hidden="true" />}
               onClick={() =>
-                handleDownload(exportFilename(slug, "csv"), buildIocCsv(exportRows), "text/csv;charset=utf-8")
+                handleDownload(exportFilename(slug, "csv"), buildIocCsv(exportRows, settings.defang), "text/csv;charset=utf-8")
               }
               label="Download CSV"
             >

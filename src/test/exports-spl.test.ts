@@ -3,7 +3,16 @@ import type { ExportRow } from "../lib/exports/common";
 import { buildSpl, splQuote } from "../lib/exports/spl";
 
 function row(type: ExportRow["type"], value: string): ExportRow {
-  return { type, label: type.toUpperCase(), value, count: 1, firstLine: 1, tags: "", context: "" };
+  return {
+    type,
+    label: type.toUpperCase(),
+    value,
+    valueDefanged: value,
+    count: 1,
+    firstLine: 1,
+    tags: "",
+    context: "",
+  };
 }
 
 describe("splQuote", () => {

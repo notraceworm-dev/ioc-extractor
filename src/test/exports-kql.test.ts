@@ -3,7 +3,16 @@ import type { ExportRow } from "../lib/exports/common";
 import { buildKql } from "../lib/exports/kql";
 
 function row(type: ExportRow["type"], value: string): ExportRow {
-  return { type, label: type.toUpperCase(), value, count: 1, firstLine: 1, tags: "", context: "" };
+  return {
+    type,
+    label: type.toUpperCase(),
+    value,
+    valueDefanged: value,
+    count: 1,
+    firstLine: 1,
+    tags: "",
+    context: "",
+  };
 }
 
 const ALL: ExportRow[] = [
@@ -25,8 +34,8 @@ const ALL: ExportRow[] = [
 
 describe("buildKql", () => {
   it("emits IP queries with both tables and the lookback", () => {
-    const kql = buildKql(ALL, { lookbackDays: 90, generatedAt: new Date("2026-12-09T00:00:00Z") });
-    expect(kql).toContain("Generated 2026-12-09");
+    const kql = buildKql(ALL, { lookbackDays: 90, generatedAt: new Date("2026-12-09T10:15:00Z") });
+    expect(kql).toContain("Generated 2026-12-09 10:15 UTC");
     expect(kql).toContain("let ip_iocs = dynamic([\"198.51.100.23\", \"2001:db8::1\"]);");
     expect(kql).toContain("DeviceNetworkEvents");
     expect(kql).toContain("| where Timestamp > ago(90d)");
@@ -40,8 +49,13 @@ describe("buildKql", () => {
     expect(kql).toContain("RemoteUrl has_any (domain_iocs)");
     expect(kql).toContain("EmailUrlInfo");
     expect(kql).toContain("UrlDomain in (domain_iocs)");
-    expect(kql).toContain("RemoteUrl has_any (url_iocs)");
-    expect(kql).toContain("Url in (url_iocs)");
+    expect(kql).toContain("DnsEvents");
+    expect(kql).toContain("Name in~ (domain_iocs)");
+    expect(kql).toContain("let url_iocs = dynamic([\"https://evil.example.com/x\"]);");
+    expect(kql).toContain("let url_path_iocs = dynamic([\"evil.example.com/x\"]);");
+    expect(kql).toContain("RemoteUrl has_any (url_path_iocs)");
+    expect(kql).toContain("UrlClickEvents");
+    expect(kql).toContain("where Url in (url_iocs)");
   });
 
   it("uses the right column for each hash type", () => {
@@ -57,6 +71,8 @@ describe("buildKql", () => {
   it("emits the email, registry, CVE and ATT&CK hunts", () => {
     const kql = buildKql(ALL);
     expect(kql).toContain("SenderFromAddress in (email_iocs) or SenderMailFromAddress in (email_iocs)");
+    expect(kql).toContain("SenderFromDomain in~ (email_domain_iocs)");
+    expect(kql).toContain("let email_domain_iocs = dynamic([\"example.com\"]);");
     expect(kql).toContain("RegistryKey has_any (registry_iocs)");
     expect(kql).toContain("DeviceTvmSoftwareVulnerabilities");
     expect(kql).toContain("CveId in (cve_iocs)");

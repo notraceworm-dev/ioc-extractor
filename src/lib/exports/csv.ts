@@ -1,4 +1,4 @@
-import type { ExportRow } from "./common";
+import { displayValue, type ExportRow } from "./common";
 
 const BOM = "\uFEFF";
 const EOL = "\r\n";
@@ -15,10 +15,18 @@ function buildCsv(header: readonly string[], lines: ReadonlyArray<readonly (stri
   return `${BOM}${rows.join(EOL)}${EOL}`;
 }
 
-export function buildIocCsv(rows: readonly ExportRow[]): string {
+/** General IOC CSV: human-shareable, so the Defang switch applies. */
+export function buildIocCsv(rows: readonly ExportRow[], defang = false): string {
   return buildCsv(
     ["type", "value", "count", "first_line", "tags", "context"],
-    rows.map((row) => [row.type, row.value, row.count, row.firstLine, row.tags, row.context]),
+    rows.map((row) => [
+      row.type,
+      displayValue(row, defang),
+      row.count,
+      row.firstLine,
+      row.tags,
+      row.context,
+    ]),
   );
 }
 

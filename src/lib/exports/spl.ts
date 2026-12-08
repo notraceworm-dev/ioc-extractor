@@ -1,4 +1,4 @@
-import type { ExportRow } from "./common";
+import { formatUtc, type ExportRow } from "./common";
 import type { LookbackDays, QueryOptions } from "./kql";
 
 function valuesOf(rows: readonly ExportRow[], types: readonly string[]): string[] {
@@ -111,7 +111,7 @@ const GROUPS: readonly SplGroup[] = [
 
 export function buildSpl(rows: readonly ExportRow[], options: QueryOptions = {}): string {
   const lookback: LookbackDays = options.lookbackDays ?? 30;
-  const generated = (options.generatedAt ?? new Date()).toISOString().slice(0, 10);
+  const generated = formatUtc(options.generatedAt ?? new Date());
   const header = [
     "# ============================================================",
     "# SOC Toolkit - IOC Extractor - Splunk hunting searches",

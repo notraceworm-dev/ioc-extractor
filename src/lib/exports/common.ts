@@ -5,24 +5,38 @@ export interface ExportRow {
   type: IocType;
   /** Type label, e.g. "SHA-256". */
   label: string;
-  /** Display value: defanged or refanged according to the global switch. */
+  /** Always the real, refanged value. Machine formats use this. */
   value: string;
+  /** Human-shareable defanged form (hxxp://, [.], [@]). */
+  valueDefanged: string;
   count: number;
   firstLine: number;
   tags: string;
   context: string;
 }
 
-export function toExportRows(iocs: readonly Ioc[], defang: boolean): ExportRow[] {
+export function toExportRows(iocs: readonly Ioc[]): ExportRow[] {
   return iocs.map((ioc) => ({
     type: ioc.type,
     label: TYPE_LABELS[ioc.type],
-    value: defang ? defangValue(ioc.type, ioc.value) : ioc.value,
+    value: ioc.value,
+    valueDefanged: defangValue(ioc.type, ioc.value),
     count: ioc.count,
     firstLine: ioc.firstLine,
     tags: ioc.tags.join("; "),
     context: ioc.context,
   }));
+}
+
+/** Value for human-facing formats, which honour the Defang switch. */
+export function displayValue(row: ExportRow, defang: boolean): string {
+  return defang ? row.valueDefanged : row.value;
+}
+
+/** "2026-12-09 10:15 UTC" — used in hunting query headers. */
+export function formatUtc(date: Date): string {
+  const iso = date.toISOString();
+  return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 }
 
 export function groupByType(rows: readonly ExportRow[]): Array<{ type: IocType; rows: ExportRow[] }> {

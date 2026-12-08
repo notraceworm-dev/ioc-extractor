@@ -1,4 +1,4 @@
-import type { ExportRow } from "./common";
+import { formatUtc, type ExportRow } from "./common";
 
 export type LookbackDays = 1 | 7 | 30 | 90;
 
@@ -22,13 +22,31 @@ function kqlArray(values: readonly string[]): string {
   return `dynamic([${values.map((value) => JSON.stringify(value)).join(", ")}])`;
 }
 
+/** DeviceNetworkEvents.RemoteUrl frequently has no scheme. */
+function withoutScheme(value: string): string {
+  return value.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+}
+
+function unique(values: readonly string[]): string[] {
+  return [...new Set(values)];
+}
+
+function emailDomains(values: readonly string[]): string[] {
+  const domains = new Set<string>();
+  for (const value of values) {
+    const at = value.lastIndexOf("@");
+    if (at >= 0) domains.add(value.slice(at + 1).toLowerCase());
+  }
+  return [...domains];
+}
+
 function block(title: string, body: string): string {
   return `// ---- ${title} ----\n${body.trim()}\n`;
 }
 
 export function buildKql(rows: readonly ExportRow[], options: QueryOptions = {}): string {
   const lookback = options.lookbackDays ?? 30;
-  const generated = (options.generatedAt ?? new Date()).toISOString().slice(0, 10);
+  const generated = formatUtc(options.generatedAt ?? new Date());
   const header = [
     "// ============================================================",
     "// SOC Toolkit - IOC Extractor - Microsoft Sentinel KQL hunt",
@@ -74,26 +92,38 @@ DeviceNetworkEvents
 EmailUrlInfo
 | where Timestamp > ago(${lookback}d)
 | where UrlDomain in (domain_iocs)
-| project Timestamp, NetworkMessageId, UrlDomain, Url;`,
+| project Timestamp, NetworkMessageId, UrlDomain, Url;
+
+DnsEvents
+| where TimeGenerated > ago(${lookback}d)
+| where Name in~ (domain_iocs)
+| project TimeGenerated, Name, QueryType, Computer, ClientIP;`,
       ),
     );
   }
 
   const urlValues = valuesOf(rows, ["url"]);
   if (urlValues.length > 0) {
+    const urlPathValues = unique(urlValues.map(withoutScheme));
     blocks.push(
       block(
         `URL indicators (${urlValues.length})`,
         `let url_iocs = ${kqlArray(urlValues)};
+let url_path_iocs = ${kqlArray(urlPathValues)};
 DeviceNetworkEvents
 | where Timestamp > ago(${lookback}d)
-| where RemoteUrl has_any (url_iocs)
+| where RemoteUrl has_any (url_path_iocs)
 | project Timestamp, DeviceName, RemoteUrl, RemoteIP, InitiatingProcessFileName;
 
 EmailUrlInfo
 | where Timestamp > ago(${lookback}d)
 | where Url in (url_iocs)
-| project Timestamp, NetworkMessageId, Url, UrlDomain;`,
+| project Timestamp, NetworkMessageId, Url, UrlDomain;
+
+UrlClickEvents
+| where Timestamp > ago(${lookback}d)
+| where Url in (url_iocs)
+| project Timestamp, Url, NetworkMessageId, ActionType, AccountUpn;`,
       ),
     );
   }
@@ -120,14 +150,16 @@ DeviceFileEvents
 
   const emailValues = valuesOf(rows, ["email"]);
   if (emailValues.length > 0) {
+    const emailDomainValues = emailDomains(emailValues);
     blocks.push(
       block(
         `Email indicators (${emailValues.length})`,
         `let email_iocs = ${kqlArray(emailValues)};
+let email_domain_iocs = ${kqlArray(emailDomainValues)};
 EmailEvents
 | where Timestamp > ago(${lookback}d)
-| where SenderFromAddress in (email_iocs) or SenderMailFromAddress in (email_iocs)
-| project Timestamp, NetworkMessageId, Subject, SenderFromAddress, RecipientEmailAddress;`,
+| where SenderFromAddress in (email_iocs) or SenderMailFromAddress in (email_iocs) or SenderFromDomain in~ (email_domain_iocs)
+| project Timestamp, NetworkMessageId, Subject, SenderFromAddress, SenderFromDomain, RecipientEmailAddress;`,
       ),
     );
   }

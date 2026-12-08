@@ -11,7 +11,16 @@ import {
 } from "../lib/exports/stix";
 
 function row(type: ExportRow["type"], value: string): ExportRow {
-  return { type, label: type.toUpperCase(), value, count: 1, firstLine: 1, tags: "", context: "" };
+  return {
+    type,
+    label: type.toUpperCase(),
+    value,
+    valueDefanged: value,
+    count: 1,
+    firstLine: 1,
+    tags: "",
+    context: "",
+  };
 }
 
 const NOW = "2026-12-09T00:00:00.000Z";
