@@ -78,9 +78,16 @@ export function SettingsPanel({
         <Toggle
           id="setting-defang"
           label="Defang display and exports"
-          description="Shows hxxps:// and [.] forms, and applies them to every export and copied value."
+          description="Shows hxxps:// and [.] forms in the table, Copy, plain list and CSV. Hunting and blocking formats always use real values."
           checked={settings.defang}
           onChange={(value) => onChange({ defang: value })}
+        />
+        <Toggle
+          id="setting-include-ambiguous"
+          label="Include ambiguous file-extension domains in hunting and blocking exports"
+          description="Off by default: readme.md, invoice.zip and similar are usually files. They stay in the table but are left out of KQL, SPL, Sentinel, Splunk lookup and STIX."
+          checked={settings.includeAmbiguousDomains}
+          onChange={(value) => onChange({ includeAmbiguousDomains: value })}
         />
         <div>
           <label htmlFor="setting-lookback" className="label">

@@ -11,6 +11,8 @@ export interface AppSettings {
   hidePrivate: boolean;
   extractHosts: boolean;
   defang: boolean;
+  /** Off by default: readme.md and similar file-extension "domains". */
+  includeAmbiguousDomains: boolean;
   lookbackDays: LookbackDays;
   groupPlainList: boolean;
 }
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hidePrivate: true,
   extractHosts: true,
   defang: true,
+  includeAmbiguousDomains: false,
   lookbackDays: 30,
   groupPlainList: false,
 };

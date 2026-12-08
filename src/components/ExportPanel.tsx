@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import { useCopy } from "../hooks/useCopy";
 import { downloadFile, exportFilename } from "../lib/download";
 import { lookbackLabel, type AppSettings } from "../lib/filters";
-import { toExportRows } from "../lib/exports/common";
+import { filterMachineExportRows, toExportRows } from "../lib/exports/common";
 import { buildIocCsv, buildSentinelCsv, buildSplunkLookupCsv } from "../lib/exports/csv";
 import { buildJson } from "../lib/exports/json";
 import { buildKql } from "../lib/exports/kql";
@@ -53,14 +53,21 @@ function ActionButton({ icon, children, onClick, copied, failed, label }: Action
 export function ExportPanel({ rows, totalVisible, selectedCount, settings, onError }: ExportPanelProps) {
   const copy = useCopy();
   const exportRows = toExportRows(rows);
+  const machineRows = filterMachineExportRows(exportRows, settings.includeAmbiguousDomains);
+  const ambiguousExcluded = exportRows.length - machineRows.length;
   const scope =
     selectedCount > 0
       ? `${selectedCount} selected indicator${selectedCount === 1 ? "" : "s"}`
       : `all ${totalVisible} visible indicator${totalVisible === 1 ? "" : "s"}`;
 
-  const handleDownload = (filename: string, content: string, mime: string) => {
-    if (exportRows.length === 0) {
-      onError("Nothing to export. Add input or widen the filters first.");
+  const handleDownload = (
+    filename: string,
+    content: string,
+    mime: string,
+    rowCount = exportRows.length,
+  ) => {
+    if (rowCount === 0) {
+      onError("Nothing to export. Add input, widen the filters or enable ambiguous domains.");
       return;
     }
     try {
@@ -71,16 +78,21 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
   };
 
   const copyValue = async (kind: "plain" | "kql" | "spl") => {
-    if (exportRows.length === 0) {
-      onError("Nothing to copy. Add input or widen the filters first.");
+    const sourceRows = kind === "plain" ? exportRows : machineRows;
+    if (sourceRows.length === 0) {
+      onError(
+        kind === "plain"
+          ? "Nothing to copy. Add input or widen the filters first."
+          : "No machine-readable indicators. Ambiguous domains are excluded by the current setting.",
+      );
       return;
     }
     const text =
       kind === "plain"
-        ? buildPlainList(exportRows, settings.groupPlainList, settings.defang)
+        ? buildPlainList(sourceRows, settings.groupPlainList, settings.defang)
         : kind === "kql"
-          ? buildKql(exportRows, { lookbackDays: settings.lookbackDays })
-          : buildSpl(exportRows, { lookbackDays: settings.lookbackDays });
+          ? buildKql(sourceRows, { lookbackDays: settings.lookbackDays })
+          : buildSpl(sourceRows, { lookbackDays: settings.lookbackDays });
     await copy.copy(text, kind);
   };
 
@@ -103,6 +115,13 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
         always use real, refanged values so they match in the SIEM. The plain list, CSV and Copy
         follow the Defang switch; JSON contains both value and value_defanged.
       </p>
+
+      {ambiguousExcluded > 0 && !settings.includeAmbiguousDomains ? (
+        <p className="mb-3 text-xs text-warn" role="status">
+          {ambiguousExcluded} ambiguous domain{ambiguousExcluded === 1 ? "" : "s"} excluded from
+          hunting and blocking exports (setting).
+        </p>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
@@ -155,8 +174,9 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
               onClick={() =>
                 handleDownload(
                   exportFilename(slug, "sentinel.csv"),
-                  buildSentinelCsv(exportRows),
+                  buildSentinelCsv(machineRows),
                   "text/csv;charset=utf-8",
+                  machineRows.length,
                 )
               }
               label="Download Microsoft Sentinel watchlist CSV"
@@ -168,8 +188,9 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
               onClick={() =>
                 handleDownload(
                   exportFilename(slug, "splunk-lookup.csv"),
-                  buildSplunkLookupCsv(exportRows),
+                  buildSplunkLookupCsv(machineRows),
                   "text/csv;charset=utf-8",
+                  machineRows.length,
                 )
               }
               label="Download Splunk lookup CSV"
@@ -181,8 +202,9 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
               onClick={() =>
                 handleDownload(
                   exportFilename(slug, "stix.json"),
-                  buildStixJson(exportRows),
+                  buildStixJson(machineRows),
                   "application/json",
+                  machineRows.length,
                 )
               }
               label="Download STIX 2.1 bundle"
@@ -220,8 +242,9 @@ export function ExportPanel({ rows, totalVisible, selectedCount, settings, onErr
               onClick={() =>
                 handleDownload(
                   exportFilename(slug, "kql.txt"),
-                  buildKql(exportRows, { lookbackDays: settings.lookbackDays }),
+                  buildKql(machineRows, { lookbackDays: settings.lookbackDays }),
                   "text/plain;charset=utf-8",
+                  machineRows.length,
                 )
               }
               label="Download KQL hunting query"

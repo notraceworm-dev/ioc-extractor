@@ -39,6 +39,24 @@ export function formatUtc(date: Date): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 }
 
+const AMBIGUOUS_TAGS = ["Ambiguous (file-extension TLD)", "Possible file name"];
+
+/** True for README.md / invoice.zip-style "domains" that are probably files. */
+export function isAmbiguousDomainRow(row: ExportRow): boolean {
+  return row.type === "domain" && AMBIGUOUS_TAGS.some((tag) => row.tags.includes(tag));
+}
+
+/**
+ * Hunting and blocking formats exclude ambiguous file-extension "domains"
+ * unless the analyst opts in; the table and human exports keep them.
+ */
+export function filterMachineExportRows(
+  rows: readonly ExportRow[],
+  includeAmbiguous: boolean,
+): ExportRow[] {
+  return includeAmbiguous ? [...rows] : rows.filter((row) => !isAmbiguousDomainRow(row));
+}
+
 export function groupByType(rows: readonly ExportRow[]): Array<{ type: IocType; rows: ExportRow[] }> {
   const groups: Array<{ type: IocType; rows: ExportRow[] }> = [];
   for (const type of TYPE_ORDER) {

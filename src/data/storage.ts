@@ -18,6 +18,7 @@ export const settingsSchema = z.object({
   hidePrivate: z.boolean().default(DEFAULT_SETTINGS.hidePrivate),
   extractHosts: z.boolean().default(DEFAULT_SETTINGS.extractHosts),
   defang: z.boolean().default(DEFAULT_SETTINGS.defang),
+  includeAmbiguousDomains: z.boolean().default(DEFAULT_SETTINGS.includeAmbiguousDomains),
   lookbackDays: lookbackSchema.default(DEFAULT_SETTINGS.lookbackDays),
   groupPlainList: z.boolean().default(DEFAULT_SETTINGS.groupPlainList),
 });

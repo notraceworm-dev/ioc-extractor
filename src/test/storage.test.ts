@@ -25,11 +25,18 @@ describe("settings storage", () => {
       ...defaultSettings(),
       hideBenign: false,
       defang: false,
+      includeAmbiguousDomains: true,
       lookbackDays: 7 as const,
       benignList: ["evil.example.com"],
     };
     saveSettings(settings);
     expect(loadSettings()).toEqual(settings);
+  });
+
+  it("defaults ambiguous-domain inclusion to off and persists it", () => {
+    expect(loadSettings().includeAmbiguousDomains).toBe(false);
+    saveSettings({ ...defaultSettings(), includeAmbiguousDomains: true });
+    expect(loadSettings().includeAmbiguousDomains).toBe(true);
   });
 
   it("writes a schema version", () => {

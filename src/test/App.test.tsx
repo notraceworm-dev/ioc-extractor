@@ -135,6 +135,30 @@ describe("main screen", () => {
     await user.type(screen.getByLabelText("Paste text, logs or a report"), "just some prose with 1.2.3.4.5");
     expect(await screen.findByText("No indicators match", {}, { timeout: 4000 })).toBeInTheDocument();
   });
+
+  it("excludes ambiguous file-extension domains from machine exports by default", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(
+      screen.getByLabelText("Paste text, logs or a report"),
+      "see README.md and evil.example-bad.com",
+    );
+    const table = await screen.findByRole("table", {}, { timeout: 4000 });
+    expect(within(table).getAllByText(/readme\[\.\]md/).length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("Ambiguous (file-extension TLD)").length).toBeGreaterThan(0);
+
+    expect(
+      screen.getByText(/1 ambiguous domain excluded from hunting and blocking exports \(setting\)/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText(/Include ambiguous file-extension domains/));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/ambiguous domain excluded from hunting and blocking exports/),
+      ).toBeNull(),
+    );
+    expect(within(table).getAllByText(/readme\[\.\]md/).length).toBeGreaterThan(0);
+  });
 });
 
 describe("settings persistence", () => {
