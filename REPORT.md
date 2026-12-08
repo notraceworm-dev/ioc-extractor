@@ -57,8 +57,8 @@ vite v7.3.8 building client environment for production...
 dist/index.html                           1.02 kB │ gzip:  0.61 kB
 dist/assets/extract.worker-BiRUzBUJ.js   26.74 kB
 dist/assets/index-BW6-UveG.css           19.92 kB │ gzip:  5.06 kB
-dist/assets/index-2_CaJJ_L.js           286.04 kB │ gzip: 91.25 kB
-✓ built in 7.56s
+dist/assets/index-CSguqOP5.js           287.22 kB │ gzip: 91.57 kB
+✓ built in 5.29s
 ```
 
 Browser verification (`npm run preview`, Chrome, 1440 × 1000): page loads, no console errors or unhandled rejections, only the app's own JS/CSS resources requested (`performance.getEntriesByType('resource')` shows no external origins), sample loads 22 visible / 32 extracted rows, filters and reveal work, defang toggle changes the display, copy shows "Copied", CSV download produces a Blob, and a 5 MB paste uses the worker with a live progress bar. The screenshot in `docs/screenshot.png` was captured from this build.
