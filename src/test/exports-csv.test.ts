@@ -38,6 +38,70 @@ describe("csvEscape", () => {
     expect(csvEscape("a\nb")).toBe('"a\nb"');
     expect(csvEscape("a\r\nb")).toBe('"a\r\nb"');
   });
+
+  it.each(["=", "+", "-", "@", "\t", "\r"])(
+    "neutralises the formula trigger %j",
+    (trigger) => {
+      const escaped = csvEscape(`${trigger}cmd`);
+      expect(escaped).toContain(`'${trigger}cmd`);
+    },
+  );
+
+  it("does not prefix numeric values or normal text", () => {
+    expect(csvEscape(-1)).toBe("-1");
+    expect(csvEscape(42)).toBe("42");
+    expect(csvEscape("normal value")).toBe("normal value");
+  });
+});
+
+describe("CSV formula-injection protection", () => {
+  const triggers = ["=", "+", "-", "@", "\t", "\r"] as const;
+
+  it.each(triggers)("prefixes %j in the general IOC CSV", (trigger) => {
+    const dangerous = row({
+      type: "domain",
+      label: `${trigger}Label`,
+      value: `${trigger}example-bad.com`,
+      tags: `${trigger}tag`,
+      context: `${trigger}=HYPERLINK("http://x.example-bad.com","click")`,
+    });
+    const csv = buildIocCsv([dangerous], false);
+    expect(csv).toContain(`'${trigger}example-bad.com`);
+    expect(csv).toContain(`'${trigger}tag`);
+    expect(csv).toContain(`'${trigger}=HYPERLINK`);
+  });
+
+  it.each(triggers)("prefixes %j in the Sentinel watchlist CSV", (trigger) => {
+    const dangerous = row({
+      type: "domain",
+      label: `${trigger}Label`,
+      value: `${trigger}example-bad.com`,
+      context: `${trigger}=HYPERLINK("http://x.example-bad.com","click")`,
+    });
+    const csv = buildSentinelCsv([dangerous], new Date("2026-12-09T00:00:00Z"));
+    expect(csv).toContain(`'${trigger}example-bad.com`);
+    expect(csv).toContain(`'${trigger}Label`);
+  });
+
+  it.each(triggers)("prefixes %j in the Splunk lookup CSV", (trigger) => {
+    const dangerous = row({
+      type: "domain",
+      label: `${trigger}Label`,
+      value: `${trigger}example-bad.com`,
+    });
+    const csv = buildSplunkLookupCsv([dangerous]);
+    expect(csv).toContain(`'${trigger}example-bad.com`);
+    expect(csv).toContain(`'${trigger}Label`);
+  });
+
+  it("leaves a normal row unchanged", () => {
+    const normal = row({ type: "domain", value: "evil.example-bad.com", tags: "Benign", context: "seen" });
+    for (const csv of [buildIocCsv([normal], false), buildSentinelCsv([normal]), buildSplunkLookupCsv([normal])]) {
+      expect(csv).toContain("evil.example-bad.com");
+      expect(csv).not.toContain("'evil");
+      expect(csv).not.toContain("'Benign");
+    }
+  });
 });
 
 describe("buildIocCsv", () => {

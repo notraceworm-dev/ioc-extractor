@@ -3,9 +3,16 @@ import { displayValue, type ExportRow } from "./common";
 const BOM = "\uFEFF";
 const EOL = "\r\n";
 
-/** RFC 4180 style escaping; always quotes when the field needs it. */
+// OWASP CSV Injection: Excel/LibreOffice evaluate a cell that starts with one
+// of these characters as a formula. Prefix text cells with a single quote.
+const FORMULA_TRIGGERS = /^[=+\-@\t\r]/;
+
+/** RFC 4180 style escaping plus formula-injection neutralisation. */
 export function csvEscape(value: string | number): string {
-  const text = String(value);
+  let text = String(value);
+  if (typeof value === "string" && FORMULA_TRIGGERS.test(text)) {
+    text = `'${text}`;
+  }
   if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
 }
