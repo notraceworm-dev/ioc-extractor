@@ -4,12 +4,12 @@ A small, privacy-first SOC toolkit app that turns messy text — a threat-intel 
 
 ## Features
 
-- **14 indicator types** — IPv4 (with per-IP private/reserved classification and optional port), IPv6, domain, URL, email, MD5, SHA-1, SHA-256, SHA-512, CVE, MITRE ATT&CK technique, risky file name, Windows registry key and Bitcoin address (legacy + bech32).
+- **14 indicator types** — IPv4 (with per-IP private/reserved classification and optional port), IPv6, domain, URL (with or without a scheme), email, MD5, SHA-1, SHA-256, SHA-512, CVE, MITRE ATT&CK technique, risky file name, Windows registry key and Bitcoin address (legacy + bech32).
 - **Refanging** of `hxxp`/`hxxps`/`fxp`, `[.]`, `(.)`, `{.}`, `[dot]`, `(dot)`, ` . `, `[:]`, `[://]`, `[@]`, `[at]`, `(at)` and `\.` — while keeping the original defanged text and first line number for every indicator.
 - **Noise control** — private/reserved IPs are tagged per RFC range; a built-in benign list of 66 domains (editable and persisted) hides Microsoft/Google/Apple and other common infrastructure, with an optional "subdomains of benign domains are benign" setting that is off by default.
 - **Input** — large textarea, drag-and-drop or multi-file open (`.txt .log .csv .tsv .json .eml .md .html .xml`, 20 MB total), HTML/XML tag stripping, sample threat report, 300 ms auto-analysis, and a Web Worker with a progress bar for inputs over 200 KB (5 MB stays responsive).
 - **Results table** — per-type counters, type filter, free-text search, sortable columns, select all/none/invert, highlighted context, defanged by default, per-row copy and external lookup links (VirusTotal, AbuseIPDB, Shodan, URLscan.io, MalwareBazaar, NVD, MITRE ATT&CK) that open in a new tab with `noopener noreferrer`.
-- **Eight exports** — plain list, CSV (UTF-8 BOM), JSON, Microsoft Sentinel watchlist CSV, Splunk lookup CSV, KQL hunting query, SPL hunting query and a STIX 2.1 bundle with deterministic UUIDv5 ids. A global Defang/Refang switch applies to the display and every export; the KQL/SPL lookback is selectable (1/7/30/90 days).
+- **Eight exports** — plain list, CSV (UTF-8 BOM), JSON, Microsoft Sentinel watchlist CSV, Splunk lookup CSV, KQL hunting query, SPL hunting query and a STIX 2.1 bundle with deterministic UUIDv5 ids. Machine-readable formats (KQL, SPL, Sentinel, Splunk lookup, STIX) **always use real, refanged values** so hunts and blocklists actually match; the Defang switch applies to the table, Copy, plain list and general CSV. JSON carries both `value` (refanged) and `value_defanged`. The KQL/SPL lookback is selectable (1/7/30/90 days).
 - **Settings** — all toggles, the benign list and the lookback persist in `localStorage` under `ioc-extractor:settings:v1` with a schema version; "Reset settings" and "Clear all data" are provided.
 - **Robust** — error boundary, friendly inline messages for unreadable files, hostile input treated as text (never HTML), and no runtime network requests.
 
@@ -68,7 +68,7 @@ src/
 docs/screenshot.png
 ```
 
-Detection notes: defanging applies to URLs (scheme + dots), domains, IPv4 and email addresses; IPv6, hashes, CVEs, ATT&CK IDs, registry keys, file names and Bitcoin addresses have nothing meaningful to defang. `fxp` is refanged to `ftp`. STIX 2.1 has no native cyber-observable for CVEs, ATT&CK IDs or Bitcoin addresses, so those use `software:name`, `x-mitre-attack-pattern:x_mitre_id` and `x-bitcoin-address:value` respectively; all network/file observables use the standard STIX SCO patterns.
+Detection notes: defanging applies to the URL scheme and host only (paths and query strings stay readable), to domains and IPv4, and to email addresses (`billing[@]example[.]com`); IPv6, hashes, CVEs, ATT&CK IDs, registry keys, file names and Bitcoin addresses have nothing meaningful to defang. `fxp` is refanged to `ftp`. A token that follows a `/` is never treated as a domain, and a schemeless `host/path` is reported as a URL without inventing a scheme. STIX 2.1 has no native cyber-observable for CVEs, ATT&CK IDs or Bitcoin addresses, so those use `software:name`, `x-mitre-attack-pattern:x_mitre_id` and `x-bitcoin-address:value` respectively; all network/file observables use the standard STIX SCO patterns.
 
 ## Licence
 

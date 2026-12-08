@@ -73,6 +73,7 @@ src/
 3. `npm run coverage` shows at least 90 % for `src/lib/`.
 4. You have started `npm run preview` or `npm run dev` and checked that the page loads without console errors (or explain why you could not check).
 5. Every item in the BRIEF's acceptance checklist is met.
+6. **Stop every server or background process you started** (vite dev/preview, watchers) before you finish. Leftover processes lock `node_modules` on Windows and break the supervisor's clean install. Other apps are built in parallel, so never use a fixed port: pass `--port 0`, or check that the port is free first.
 
 ## 10. Final report
 
