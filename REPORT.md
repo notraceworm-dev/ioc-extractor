@@ -58,7 +58,7 @@ dist/index.html                           1.02 kB │ gzip:  0.61 kB
 dist/assets/extract.worker-CRp6Rl7J.js   27.64 kB
 dist/assets/index-BW6-UveG.css           19.92 kB │ gzip:  5.06 kB
 dist/assets/index-MPFe96qY.js           289.53 kB │ gzip: 92.43 kB
-✓ built in 7.41s
+✓ built in 4.27s
 ```
 
 Browser verification (`npm run preview` on an OS-assigned port, Chrome, 1440 × 1000): page loads, no console errors or unhandled rejections, only the app's own JS/CSS resources requested (`performance.getEntriesByType('resource')` shows no external origins). With the exact supervisor input and Defang ON, the table shows `45[.]155[.]205[.]233`, `hxxps://evil[.]example-bad[.]org/x.php` (path untouched), `billing[@]fabrikam-invoices[.]com`, URL `files[.]blob[.]core[.]windows[.]net/exfil/data.zip`, domain `files[.]blob[.]core[.]windows[.]net` and file name `data.zip`, with no `data.zip` domain. Copy KQL contains `"45.155.205.233"`, the schemeless `"evil.example-bad.org/x.php"` and no `[.]`; Copy SPL is likewise real; Copy plain list is defanged. The sample report still loads 22 visible / 32 extracted rows, and a 5 MB paste uses the worker with a live progress bar. The screenshot in `docs/screenshot.png` was captured from this build.
