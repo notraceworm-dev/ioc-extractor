@@ -16,11 +16,11 @@ export function TopBar() {
           Privacy: runs locally
         </span>
         <a
-          href="#"
+          href="https://github.com/notraceworm-dev/ioc-extractor"
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn-ghost"
-          aria-label="Source code (placeholder)"
+          aria-label="Source code on GitHub"
         >
           Source
         </a>
